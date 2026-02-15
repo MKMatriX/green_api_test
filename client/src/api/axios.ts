@@ -29,7 +29,7 @@ api.interceptors.request.use(
 		// other
 		const currentData = config.data || {}
 		config.data = {
-			idInstance: store.idInstance || "",
+			idInstance: parseInt(store.idInstance) || 0,
 			apiTokenInstance: store.apiTokenInstance || "",
 			...currentData,  // пользовательские данные идут после → могут перезаписать, если конфликт
 		}

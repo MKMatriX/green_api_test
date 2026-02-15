@@ -14,15 +14,15 @@ export const useGreenApiStore = defineStore('greenApi', () => {
     apiTokenInstance
   }
 
-  // Формы (можно хранить здесь или в компонентах — здесь удобнее для сброса/обмена)
   const sendMessageForm = ref({
     chatId: '',
-    message: 'Hello World!',
+    message: '',
   })
 
   const sendFileForm = ref({
     chatId: '',
-    url: 'https://example.com/image.png',
+    url: '',
+    filename: "",
   })
 
   // Ответ API
@@ -42,13 +42,12 @@ export const useGreenApiStore = defineStore('greenApi', () => {
     isAuthenticated() &&
     sendFileForm.value.chatId.trim().length > 8 &&
     sendFileForm.value.url.startsWith('http')
+    sendFileForm.value.filename.trim().length > 8 && sendFileForm.value.filename.includes(".")
 
   // Actions
   function setCredentials(instance: string, token: string) {
     idInstance.value = instance.trim()
     apiTokenInstance.value = token.trim()
-    // можно сохранить в localStorage если нужно персистентность
-    // localStorage.setItem('greenApiCreds', JSON.stringify({ instance, token }))
   }
 
   function clearResponse() {
@@ -65,8 +64,6 @@ export const useGreenApiStore = defineStore('greenApi', () => {
     error.value = msg
     response.value = ''
   }
-
-  // можно добавить async actions для реальных запросов позже
 
   return {
     idInstance,

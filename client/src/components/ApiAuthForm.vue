@@ -27,14 +27,14 @@
 		<div class="flex gap-3">
 			<button
 				@click="getSettings"
-				:disabled="!store.isAuthenticated"
+				:disabled="!store.isAuthenticated()"
 				class="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-md disabled:opacity-50 transition"
 			>
 				getSettings
 			</button>
 			<button
 				@click="getStateInstance"
-				:disabled="!store.isAuthenticated"
+				:disabled="!store.isAuthenticated()"
 				class="flex-1 bg-gray-600 hover:bg-gray-700 text-white px-4 py-2 rounded-md disabled:opacity-50 transition"
 			>
 				getStateInstance
@@ -45,26 +45,43 @@
 
 <script setup lang="ts">
 	import { useGreenApiStore } from '../stores/greenApi'
-	import { getSettingsRequest } from '../api/test_task'
+	import { getSettingsRequest, getStateInstanceRequest } from '../api/test_task'
 
 	const store = useGreenApiStore()
 
 	const getSettings = async () => {
-		let data = await getSettingsRequest()
-		store.setResponse( data.data )
+		store.isLoading = true
+		store.clearResponse()
+
+		try {
+			let data = await getSettingsRequest()
+			store.setResponse( data.data )
+		} catch (err) {
+			store.setError(
+				err instanceof Error
+					? err.message
+					: 'Ошибка'
+			)
+		} finally {
+			store.isLoading = false
+		}
 	}
 
-	const getStateInstance = () => {
-		store.setResponse(
-			JSON.stringify(
-				{
-					stateInstance: 'authorized',
-					idInstance: store.idInstance,
-					timestamp: Math.floor(Date.now() / 1000),
-				},
-				null,
-				2
+	const getStateInstance = async () => {
+		store.isLoading = true
+		store.clearResponse()
+
+		try {
+			let data = await getStateInstanceRequest()
+			store.setResponse( data.data )
+		} catch (err) {
+			store.setError(
+				err instanceof Error
+					? err.message
+					: 'Ошибка'
 			)
-		)
+		} finally {
+			store.isLoading = false
+		}
 	}
 </script>
