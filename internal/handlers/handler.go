@@ -1,8 +1,6 @@
 package handlers
 
 import (
-	"bytes"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -11,8 +9,6 @@ import (
 	"time"
 
 	"test_green_api/internal/common"
-	"test_green_api/internal/requests"
-	"test_green_api/internal/responses"
 
 	"github.com/labstack/echo/v5"
 )
@@ -94,102 +90,4 @@ func (h *Handler) makeRequest(req *http.Request, c *echo.Context) ([]byte, error
 	}
 
 	return body, nil
-}
-
-func (h *Handler) GetSettings(c *echo.Context) error {
-	var request requests.GetSettingsRequest
-	err := h.bindAndValidateRequest(c, &request)
-	if err != nil {
-		return err // we've already send response in bindAndValidateRequest function
-	}
-
-	fullURL := h.makeFullUrl("getSettings", request.IdInstance, request.ApiTokenInstance)
-
-	req, err := http.NewRequest("GET", fullURL, http.NoBody)
-	if err != nil {
-		return common.SendBadRequestResponse(c, err.Error())
-	}
-
-	body, err := h.makeRequest(req, c)
-	if err != nil {
-		return err // we've already send response
-	}
-
-	var response responses.GetSettingsResponse
-	err = json.Unmarshal([]byte(body), &response)
-	if err != nil {
-		return common.SendBadRequestResponse(c, err.Error())
-	}
-
-	return common.SendSuccessResponse(c, "Here is your config", response)
-}
-
-func (h *Handler) GetStateInstance(c *echo.Context) error {
-	var request requests.GetInstanceRequest
-	err := h.bindAndValidateRequest(c, &request)
-	if err != nil {
-		return err // we've already send response in bindAndValidateRequest function
-	}
-
-	fullURL := h.makeFullUrl("getStateInstance", request.IdInstance, request.ApiTokenInstance)
-
-	req, err := http.NewRequest("GET", fullURL, http.NoBody)
-	if err != nil {
-		return common.SendBadRequestResponse(c, err.Error())
-	}
-
-	body, err := h.makeRequest(req, c)
-	if err != nil {
-		return err // we've already send response
-	}
-
-	var response responses.GetStateInstanceResponse
-	err = json.Unmarshal([]byte(body), &response)
-	if err != nil {
-		return common.SendBadRequestResponse(c, err.Error())
-	}
-
-	return common.SendSuccessResponse(c, "Status of your instance auth is", response)
-}
-
-func (h *Handler) SendMessage(c *echo.Context) error {
-	var request requests.SendMessageRequest
-	err := h.bindAndValidateRequest(c, &request)
-	if err != nil {
-		return err // we've already send response in bindAndValidateRequest function
-	}
-
-	fullURL := h.makeFullUrl("sendMessage", request.IdInstance, request.ApiTokenInstance)
-
-	requestBody := requests.GreenApiSendMessageRequest{
-		ChatId:  request.ChatId,
-		Message: request.Message,
-	}
-
-	jsonData, err := json.Marshal(requestBody)
-	if err != nil {
-		return common.SendBadRequestResponse(c, err.Error())
-	}
-
-	req, err := http.NewRequest("POST", fullURL, bytes.NewBuffer(jsonData))
-	if err != nil {
-		return common.SendBadRequestResponse(c, err.Error())
-	}
-
-	body, err := h.makeRequest(req, c)
-	if err != nil {
-		return err // we've already send response
-	}
-
-	var response responses.SendMessageResponse
-	err = json.Unmarshal([]byte(body), &response)
-	if err != nil {
-		return common.SendBadRequestResponse(c, err.Error())
-	}
-
-	return common.SendSuccessResponse(c, "Message sended", response)
-}
-
-func (h *Handler) SendFileByUrl(c *echo.Context) error {
-	return nil
 }

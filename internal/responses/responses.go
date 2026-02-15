@@ -43,3 +43,7 @@ type GetStateInstanceResponse struct {
 type SendMessageResponse struct {
 	IdMessage string `json:"idMessage"`
 }
+
+type SendFileByUrlResponse struct {
+	SendMessageResponse
+}

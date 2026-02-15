@@ -67,6 +67,7 @@ func (h *Handler) ValidateBodyRequest(payload interface{}) []*common.ValidationE
 }
 
 func addCustomValidations(validate *validator.Validate) {
+	// ── 1. wachatid  ─────────────────────────────────────────────────────
 	chatIdRegex := regexp.MustCompile(`^(\d{10,15}@c\.us|\d{18,}(-\d{4,})?@g\.us)$`)
 
 	err := validate.RegisterValidation("wachatid", func(fl validator.FieldLevel) bool {
@@ -75,6 +76,22 @@ func addCustomValidations(validate *validator.Validate) {
 	})
 	if err != nil {
 		slog.Error("failed to register chatId validation", "error", err)
+		return
+	}
+
+	// ── 2. alphanumext ───────────────────────────────────────────────────
+	// Разрешены: a-z A-Z 0-9   . _ - ( ) [ ] + , ' не очень жесткая проверка, но пойдет
+	alphanumExtRegex := regexp.MustCompile(`^.*[a-zA-Z0-9._\-\(\)\[\]\+,']+$`)
+
+	err = validate.RegisterValidation("alphanumext", func(fl validator.FieldLevel) bool {
+		val := fl.Field().String() // здесь обычно НЕ trim, чтобы не пропускать пробелы в начале/конце
+		if val == "" {
+			return true // пусть omitempty или required решают
+		}
+		return alphanumExtRegex.MatchString(val)
+	})
+	if err != nil {
+		slog.Error("failed to register alphanumext validation", "error", err)
 		return
 	}
 }
