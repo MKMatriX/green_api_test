@@ -39,3 +39,7 @@ type GetSettingsResponse struct {
 type GetStateInstanceResponse struct {
 	StateInstance string `json:"stateInstance"`
 }
+
+type SendMessageResponse struct {
+	IdMessage string `json:"idMessage"`
+}

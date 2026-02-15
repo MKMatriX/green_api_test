@@ -1,6 +1,7 @@
 package handlers
 
 import (
+	"bytes"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -67,24 +68,29 @@ func (h *Handler) makeFullUrl(method string, idInstance uint, apiTokenInstance s
 }
 
 func (h *Handler) makeRequest(req *http.Request, c *echo.Context) ([]byte, error) {
+	req.Header.Set("Content-Type", "application/json")
 	req.Header.Set("Accept", "application/json")
 	req.Header.Set("User-Agent", "test_task/1.0 (matrix-elf@yandex.ru)")
 
 	client := &http.Client{Timeout: 30 * time.Second}
 	resp, err := client.Do(req)
 	if err != nil {
-		return nil, common.SendBadRequestResponse(c, err.Error())
+		common.SendBadRequestResponse(c, err.Error())
+		return nil, errors.New("request error")
 	}
 	defer resp.Body.Close()
 
 	var body []byte
 	body, err = io.ReadAll(resp.Body)
 	if err != nil {
-		return nil, common.SendBadRequestResponse(c, err.Error())
+		common.SendBadRequestResponse(c, err.Error())
+		return nil, errors.New("request error")
 	}
 
 	if resp.StatusCode != http.StatusOK {
-		return nil, common.SendBadRequestResponse(c, "External server returned non-200 status code")
+		message := fmt.Sprintf("Status code: %d. Body: '%s'", resp.StatusCode, string(body))
+		common.SendBadRequestResponse(c, "External server returned non-200 status code."+message)
+		return nil, errors.New("request error")
 	}
 
 	return body, nil
@@ -147,7 +153,41 @@ func (h *Handler) GetStateInstance(c *echo.Context) error {
 }
 
 func (h *Handler) SendMessage(c *echo.Context) error {
-	return nil
+	var request requests.SendMessageRequest
+	err := h.bindAndValidateRequest(c, &request)
+	if err != nil {
+		return err // we've already send response in bindAndValidateRequest function
+	}
+
+	fullURL := h.makeFullUrl("sendMessage", request.IdInstance, request.ApiTokenInstance)
+
+	requestBody := requests.GreenApiSendMessageRequest{
+		ChatId:  request.ChatId,
+		Message: request.Message,
+	}
+
+	jsonData, err := json.Marshal(requestBody)
+	if err != nil {
+		return common.SendBadRequestResponse(c, err.Error())
+	}
+
+	req, err := http.NewRequest("POST", fullURL, bytes.NewBuffer(jsonData))
+	if err != nil {
+		return common.SendBadRequestResponse(c, err.Error())
+	}
+
+	body, err := h.makeRequest(req, c)
+	if err != nil {
+		return err // we've already send response
+	}
+
+	var response responses.SendMessageResponse
+	err = json.Unmarshal([]byte(body), &response)
+	if err != nil {
+		return common.SendBadRequestResponse(c, err.Error())
+	}
+
+	return common.SendSuccessResponse(c, "Message sended", response)
 }
 
 func (h *Handler) SendFileByUrl(c *echo.Context) error {
