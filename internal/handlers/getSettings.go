@@ -12,9 +12,14 @@ import (
 
 func (h *Handler) GetSettings(c *echo.Context) error {
 	var request requests.GetSettingsRequest
-	err := h.bindAndValidateRequest(c, &request)
+
+	err := h.bindParam(c, &request)
 	if err != nil {
-		return err // we've already send response in bindAndValidateRequest function
+		return err // we've already send response
+	}
+	err = h.validateRequest(c, &request)
+	if err != nil {
+		return err // we've already send response
 	}
 
 	fullURL := h.makeFullUrl("getSettings", request.IdInstance, request.ApiTokenInstance)

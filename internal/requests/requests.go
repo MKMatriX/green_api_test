@@ -1,8 +1,8 @@
 package requests
 
 type BasicApiRequest struct {
-	IdInstance       uint   `json:"idInstance" validate:"required"`
-	ApiTokenInstance string `json:"ApiTokenInstance" validate:"required,alphanum"`
+	IdInstance       uint   `json:"idInstance" query:"idInstance" validate:"required"`
+	ApiTokenInstance string `json:"ApiTokenInstance" query:"ApiTokenInstance" validate:"required,alphanum"`
 }
 
 type GetSettingsRequest struct {

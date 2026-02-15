@@ -30,6 +30,17 @@ func (h *Handler) bindRequest(c *echo.Context, request interface{}) error {
 	return nil
 }
 
+func (h *Handler) bindParam(c *echo.Context, request interface{}) error {
+	err := echo.BindQueryParams(c, request)
+
+	if err != nil {
+		common.SendBadRequestResponse(c, "Couldn't bind params: "+err.Error())
+		return errors.New("Binding Id param error")
+	}
+
+	return nil
+}
+
 func (h *Handler) validateRequest(c *echo.Context, request interface{}) error {
 	validationErrors := h.ValidateBodyRequest(request)
 	if validationErrors != nil {

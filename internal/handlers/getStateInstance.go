@@ -12,9 +12,14 @@ import (
 
 func (h *Handler) GetStateInstance(c *echo.Context) error {
 	var request requests.GetInstanceRequest
-	err := h.bindAndValidateRequest(c, &request)
+
+	err := h.bindParam(c, &request)
 	if err != nil {
-		return err // we've already send response in bindAndValidateRequest function
+		return err // we've already send response
+	}
+	err = h.validateRequest(c, &request)
+	if err != nil {
+		return err // we've already send response
 	}
 
 	fullURL := h.makeFullUrl("getStateInstance", request.IdInstance, request.ApiTokenInstance)
