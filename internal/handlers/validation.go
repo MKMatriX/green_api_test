@@ -2,9 +2,11 @@ package handlers
 
 import (
 	"fmt"
+	"log/slog"
 	"reflect"
+	"regexp"
 	"strings"
-	
+
 	"test_green_api/internal/common"
 
 	"github.com/go-playground/validator/v10"
@@ -15,6 +17,7 @@ var validate *validator.Validate
 
 func init() {
 	validate = validator.New(validator.WithRequiredStructEnabled())
+	addCustomValidations(validate)
 }
 
 func (h *Handler) ValidateBodyRequest(payload interface{}) []*common.ValidationError {
@@ -61,4 +64,17 @@ func (h *Handler) ValidateBodyRequest(payload interface{}) []*common.ValidationE
 		}
 	}
 	return errors
+}
+
+func addCustomValidations(validate *validator.Validate) {
+	chatIdRegex := regexp.MustCompile(`^(\d{10,15}@c\.us|\d{18,}(-\d{4,})?@g\.us)$`)
+
+	err := validate.RegisterValidation("wachatid", func(fl validator.FieldLevel) bool {
+		val := strings.TrimSpace(fl.Field().String())
+		return val != "" && chatIdRegex.MatchString(val)
+	})
+	if err != nil {
+		slog.Error("failed to register chatId validation", "error", err)
+		return
+	}
 }
