@@ -35,3 +35,7 @@ type GetSettingsResponse struct {
 	EditedMessageWebhook              string `json:"editedMessageWebhook"`
 	DeletedMessageWebhook             string `json:"deletedMessageWebhook"`
 }
+
+type GetStateInstanceResponse struct {
+	StateInstance string `json:"stateInstance"`
+}

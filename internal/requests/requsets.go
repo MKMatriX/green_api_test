@@ -8,3 +8,7 @@ type BasicApiRequest struct {
 type GetSettingsRequest struct {
 	BasicApiRequest
 }
+
+type GetInstanceRequest struct {
+	BasicApiRequest
+}

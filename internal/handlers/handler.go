@@ -57,57 +57,93 @@ func (h *Handler) bindAndValidateRequest(c *echo.Context, request interface{}) e
 	return nil
 }
 
-func (h *Handler) GetSettings(c *echo.Context) error {
-	var request requests.GetSettingsRequest
-
-	err := h.bindAndValidateRequest(c, &request)
-	if err != nil {
-		return err // we've already send response in bindAndValidateRequest function
-	}
-
-	fullURL := fmt.Sprintf("%s/waInstance%d/getSettings/%s",
+func (h *Handler) makeFullUrl(method string, idInstance uint, apiTokenInstance string) string {
+	return fmt.Sprintf("%s/waInstance%d/%s/%s",
 		os.Getenv("GREEN_API_URL"),
-		request.IdInstance,
-		request.ApiTokenInstance,
+		idInstance,
+		method,
+		apiTokenInstance,
 	)
+}
 
-	req, err := http.NewRequest("GET", fullURL, http.NoBody)
-	if err != nil {
-		return common.SendBadRequestResponse(c, err.Error())
-	}
-
+func (h *Handler) makeRequest(req *http.Request, c *echo.Context) ([]byte, error) {
 	req.Header.Set("Accept", "application/json")
 	req.Header.Set("User-Agent", "test_task/1.0 (matrix-elf@yandex.ru)")
 
 	client := &http.Client{Timeout: 30 * time.Second}
 	resp, err := client.Do(req)
 	if err != nil {
-		return common.SendBadRequestResponse(c, err.Error())
+		return nil, common.SendBadRequestResponse(c, err.Error())
 	}
 	defer resp.Body.Close()
 
 	var body []byte
 	body, err = io.ReadAll(resp.Body)
 	if err != nil {
-		return common.SendBadRequestResponse(c, err.Error())
+		return nil, common.SendBadRequestResponse(c, err.Error())
 	}
 
 	if resp.StatusCode != http.StatusOK {
-		return common.SendBadRequestResponse(c, "External server returned non-200 status code")
+		return nil, common.SendBadRequestResponse(c, "External server returned non-200 status code")
 	}
 
-	var resonse responses.GetSettingsResponse
+	return body, nil
+}
 
-	err = json.Unmarshal([]byte(body), &resonse)
+func (h *Handler) GetSettings(c *echo.Context) error {
+	var request requests.GetSettingsRequest
+	err := h.bindAndValidateRequest(c, &request)
+	if err != nil {
+		return err // we've already send response in bindAndValidateRequest function
+	}
+
+	fullURL := h.makeFullUrl("getSettings", request.IdInstance, request.ApiTokenInstance)
+
+	req, err := http.NewRequest("GET", fullURL, http.NoBody)
 	if err != nil {
 		return common.SendBadRequestResponse(c, err.Error())
 	}
 
-	return common.SendSuccessResponse(c, "Here is your config", resonse)
+	body, err := h.makeRequest(req, c)
+	if err != nil {
+		return err // we've already send response
+	}
+
+	var response responses.GetSettingsResponse
+	err = json.Unmarshal([]byte(body), &response)
+	if err != nil {
+		return common.SendBadRequestResponse(c, err.Error())
+	}
+
+	return common.SendSuccessResponse(c, "Here is your config", response)
 }
 
 func (h *Handler) GetStateInstance(c *echo.Context) error {
-	return nil
+	var request requests.GetInstanceRequest
+	err := h.bindAndValidateRequest(c, &request)
+	if err != nil {
+		return err // we've already send response in bindAndValidateRequest function
+	}
+
+	fullURL := h.makeFullUrl("getStateInstance", request.IdInstance, request.ApiTokenInstance)
+
+	req, err := http.NewRequest("GET", fullURL, http.NoBody)
+	if err != nil {
+		return common.SendBadRequestResponse(c, err.Error())
+	}
+
+	body, err := h.makeRequest(req, c)
+	if err != nil {
+		return err // we've already send response
+	}
+
+	var response responses.GetStateInstanceResponse
+	err = json.Unmarshal([]byte(body), &response)
+	if err != nil {
+		return common.SendBadRequestResponse(c, err.Error())
+	}
+
+	return common.SendSuccessResponse(c, "Status of your instance auth is", response)
 }
 
 func (h *Handler) SendMessage(c *echo.Context) error {
