@@ -5,20 +5,28 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"os"
-	"time"
 
 	"test_green_api/internal/common"
 
 	"github.com/labstack/echo/v5"
 )
 
-type Handler struct {
-	e *echo.Echo
+type HTTPClient interface {
+	Do(req *http.Request) (*http.Response, error)
 }
 
-func NewHandler(e *echo.Echo) *Handler {
-	return &Handler{e: e}
+type Handler struct {
+	e          *echo.Echo
+	httpClient HTTPClient
+	baseURL    string
+}
+
+func NewHandler(e *echo.Echo, httpClient HTTPClient, baseURL string) *Handler {
+	return &Handler{
+		e:          e,
+		httpClient: httpClient,
+		baseURL:    baseURL,
+	}
 }
 
 func (h *Handler) bindRequest(c *echo.Context, request interface{}) error {
@@ -67,7 +75,7 @@ func (h *Handler) bindAndValidateRequest(c *echo.Context, request interface{}) e
 
 func (h *Handler) makeFullUrl(method string, idInstance uint, apiTokenInstance string) string {
 	return fmt.Sprintf("%s/waInstance%d/%s/%s",
-		os.Getenv("GREEN_API_URL"),
+		h.baseURL,
 		idInstance,
 		method,
 		apiTokenInstance,
@@ -79,8 +87,7 @@ func (h *Handler) makeRequest(req *http.Request, c *echo.Context) ([]byte, error
 	req.Header.Set("Accept", "application/json")
 	req.Header.Set("User-Agent", "test_task/1.0 (matrix-elf@yandex.ru)")
 
-	client := &http.Client{Timeout: 30 * time.Second}
-	resp, err := client.Do(req)
+	resp, err := h.httpClient.Do(req)
 	if err != nil {
 		common.SendBadRequestResponse(c, err.Error())
 		return nil, errors.New("request error")

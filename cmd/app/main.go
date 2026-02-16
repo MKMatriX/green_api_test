@@ -6,6 +6,7 @@ import (
 	"log/slog"
 	"net/http"
 	"os"
+	"time"
 
 	"github.com/joho/godotenv"
 	"github.com/labstack/echo/v5"
@@ -21,7 +22,11 @@ func main() {
 	}
 
 	e := echo.New()
-	h := handlers.NewHandler(e)
+	h := handlers.NewHandler(
+		e,
+		&http.Client{Timeout: 30 * time.Second},
+		os.Getenv("GREEN_API_URL"),
+	)
 
 	e.Use(middleware.CORSWithConfig(middleware.CORSConfig{
 		AllowOrigins: []string{
